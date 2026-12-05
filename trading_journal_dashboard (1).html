@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading Journal — Dashboard</title>
+<style>
+:root{--bg:#0b1020;--panel:#131b2e;--panel2:#1a2540;--line:#283653;--text:#edf2ff;--muted:#9aa8c3;--green:#35d39a;--red:#ff6b7a;--blue:#77a7ff;--gold:#f4c76b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#101a30);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:clamp(25px,4vw,36px);margin:0;letter-spacing:-.7px}.sub{color:var(--muted);margin-top:5px}.pill{border:1px solid #285e53;color:var(--green);padding:6px 11px;border-radius:99px;font-size:12px}
+h2{font-size:18px;margin:0 0 15px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:15px 0}.card,.panel{background:rgba(19,27,46,.95);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 8px 30px #0002}
+.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:26px;margin-top:5px}.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:14px 0}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.best{background:var(--panel2);border-radius:12px;padding:13px}.best small{color:var(--muted);display:block}.best b{display:block;font-size:19px;margin:3px 0}
+canvas{width:100%;height:260px;display:block}.chart-small canvas{height:220px}
+form{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;background:#0d1528;color:var(--text);border:1px solid #334361;border-radius:9px;padding:10px;font:inherit;min-width:0}
+textarea{resize:vertical;min-height:42px}.span2{grid-column:span 2}.span4{grid-column:span 4}
+button,.filebtn{background:#356fe0;color:white;border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;font:inherit}
+button.secondary,.filebtn.secondary{background:#253450;color:var(--text);border:1px solid #3a4b6a}button.danger{background:#492635;color:#ffb5bd;border:1px solid #78404d}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600}
+.tag{background:#263653;border-radius:7px;padding:3px 7px;font-size:11px}.empty{text-align:center;color:var(--muted);padding:25px}
+.barlist{display:grid;gap:10px}.barrow{display:grid;grid-template-columns:100px 1fr 75px;align-items:center;gap:8px;font-size:12px}.track{height:9px;background:#25314a;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px}
+.note{font-size:12px;color:var(--muted);margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}form{grid-template-columns:repeat(2,1fr)}.span4{grid-column:span 2}}
+@media(max-width:480px){.wrap{padding:18px 12px 40px}.grid{gap:8px}.card,.panel{padding:13px}.metric strong{font-size:22px}.three{grid-template-columns:1fr}form{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><h1>Trading Journal</h1><div class="sub">Ton tableau de bord de performance · sessions, horaires, setups &amp; RR</div></div><span class="pill">● JOURNAL PERSONNEL</span></header>
+<section class="grid">
+ <div class="card metric"><small>P&amp;L net</small><strong id="pnl">0,00 €</strong></div>
+ <div class="card metric"><small>Winrate</small><strong id="winrate">—</strong></div>
+ <div class="card metric"><small>Nombre de trades</small><strong id="count">0</strong></div>
+ <div class="card metric"><small>RR moyen réalisé</small><strong id="avgRR">—</strong></div>
+</section>
+<section class="panel">
+ <h2>Où es-tu le meilleur ?</h2><div class="three" id="bestCards">
+ <div class="best"><small>Meilleure session</small><b>—</b><span class="muted">Ajoute des trades</span></div>
+ <div class="best"><small>Meilleure heure</small><b>—</b><span class="muted">Ajoute des trades</span></div>
+ <div class="best"><small>Meilleur setup</small><b>—</b><span class="muted">Ajoute des trades</span></div></div>
+</section>
+<section class="two">
+ <div class="panel"><h2>Évolution du P&amp;L cumulé</h2><canvas id="equity"></canvas></div>
+ <div class="panel chart-small"><h2>P&amp;L par session</h2><canvas id="sessions"></canvas></div>
+</section>
+<section class="two">
+ <div class="panel chart-small"><h2>P&amp;L par setup</h2><div id="setupBars" class="barlist"><div class="empty">Les statistiques apparaîtront ici.</div></div></div>
+ <div class="panel chart-small"><h2>Performance par heure</h2><div id="hourBars" class="barlist"><div class="empty">Les statistiques apparaîtront ici.</div></div></div>
+</section>
+<section class="panel" style="margin:14px 0">
+ <h2>Ajouter un trade</h2>
+ <form id="tradeForm">
+  <div><label for="date">Date</label><input id="date" type="date" required></div>
+  <div><label for="time">Heure d'entrée</label><input id="time" type="time" required></div>
+  <div><label for="session">Session</label><select id="session"><option>Asie</option><option selected>Londres</option><option>New York</option></select></div>
+  <div><label for="asset">Actif</label><input id="asset" placeholder="EURUSD, NAS100..." required></div>
+  <div><label for="setup">Setup</label><input id="setup" placeholder="Breakout, FVG..." required></div>
+  <div><label for="result">Résultat net (€)</label><input id="result" type="number" step="0.01" placeholder="100 ou -50" required></div>
+  <div><label for="risk">Risque (%)</label><input id="risk" type="number" min="0" step="0.01" placeholder="1"></div>
+  <div><label for="rr">RR réalisé</label><input id="rr" type="number" step="0.01" placeholder="Ex : 2.5 ou -1" required></div>
+  <div class="span4"><label for="notes">Notes / erreurs / observations</label><textarea id="notes" placeholder="Respect du plan, émotion, raison d'entrée..."></textarea></div>
+  <div class="span4"><button type="submit">＋ Enregistrer le trade</button></div>
+ </form>
+ <div class="note">RR réalisé : indique le multiple de risque réellement gagné ou perdu (ex. +2,5R, -1R). Le dashboard calcule la moyenne de tous les RR renseignés.</div>
+</section>
+<section class="panel">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Historique des trades</h2><span class="muted" id="tradeCountLabel">0 trade</span></div>
+ <div class="actions"><button class="secondary" id="export">Exporter CSV</button><label class="filebtn secondary" for="importFile">Importer CSV</label><input id="importFile" type="file" accept=".csv,text/csv" hidden><button class="danger" id="clear">Effacer les données</button></div>
+ <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Heure</th><th>Session</th><th>Actif</th><th>Setup</th><th>Résultat</th><th>RR réalisé</th><th>Risque</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Aucun trade pour le moment.</td></tr></tbody></table></div>
+ <p class="note">Les trades sont enregistrés dans le stockage local de ce navigateur. Exporte régulièrement un CSV pour conserver une copie.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), euro=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+let trades=[];try{trades=JSON.parse(localStorage.getItem('tradingJournalTrades')||'[]')}catch(e){}
+$('date').value=new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem('tradingJournalTrades',JSON.stringify(trades));render()}
+function sum(a){return a.reduce((s,t)=>s+Number(t.result||0),0)}
+function grouped(key){const m={};trades.forEach(t=>{const k=key(t);(m[k]??=[]).push(t)});return Object.entries(m).map(([name,arr])=>({name,count:arr.length,pnl:sum(arr),rr:arr.reduce((s,t)=>s+Number(t.rr),0)/arr.length,wins:arr.filter(t=>t.result>0).length}))}
+function best(arr){return arr.filter(x=>x.count).sort((a,b)=>b.pnl-a.pnl)[0]}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function bars(el,arr){if(!arr.length){$(el).innerHTML='<div class="empty">Les statistiques apparaîtront ici.</div>';return}let max=Math.max(1,...arr.map(x=>Math.abs(x.pnl)));$(el).innerHTML=arr.sort((a,b)=>b.pnl-a.pnl).map(x=>`<div class="barrow"><span title="${esc(x.name)}">${esc(x.name)}</span><div class="track"><div class="fill" style="width:${Math.abs(x.pnl)/max*100}%;background:${x.pnl>=0?'var(--green)':'var(--red)'}"></div></div><b class="${x.pnl>=0?'green':'red'}">${euro(x.pnl)}</b></div>`).join('')}
+function drawLine(canvasId,values){const c=$(canvasId),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#283653';ctx.lineWidth=1;for(let i=1;i<=4;i++){let y=i*h/5;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-8,y);ctx.stroke()}if(!values.length){ctx.fillStyle='#9aa8c3';ctx.font='13px system-ui';ctx.fillText('Ajoute des trades pour afficher la courbe.',12,h/2);return}let min=Math.min(0,...values),max=Math.max(0,...values);if(min===max)max=min+1;let x=i=>35+(w-48)*(values.length===1?.5:i/(values.length-1)),y=v=>8+(h-25)*(max-v)/(max-min);ctx.strokeStyle='#77a7ff';ctx.lineWidth=2.5;ctx.beginPath();values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();ctx.fillStyle='#9aa8c3';ctx.font='11px system-ui';ctx.fillText(euro(max),3,13);ctx.fillText(euro(min),3,h-5)}
+function drawSessions(arr){const c=$('sessions'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);let max=Math.max(1,...arr.map(a=>Math.abs(a.pnl)));arr.forEach((a,i)=>{let x=22+i*w/3,bw=w/5,bh=Math.abs(a.pnl)/max*(h-55),base=h-35;ctx.fillStyle=a.pnl>=0?'#35d39a':'#ff6b7a';ctx.fillRect(x, a.pnl>=0?base-bh:base,bw,Math.max(2,bh));ctx.fillStyle='#9aa8c3';ctx.font='11px system-ui';ctx.fillText(a.name,x-5,h-12);ctx.fillStyle='#edf2ff';ctx.fillText(a.pnl.toFixed(0)+'€',x-4,a.pnl>=0?Math.max(12,base-bh-7):base+bh+13)})}
+function render(){const n=trades.length,wins=trades.filter(t=>t.result>0).length,rrAvg=n?trades.reduce((s,t)=>s+Number(t.rr),0)/n:0,total=sum(trades);$('pnl').textContent=euro(total);$('pnl').className=total>=0?'green':'';$('winrate').textContent=n?(wins/n*100).toFixed(1)+'%':'—';$('count').textContent=n;$('avgRR').textContent=n?(rrAvg>=0?'+':'')+rrAvg.toFixed(2)+'R':'—';$('tradeCountLabel').textContent=n+' trade'+(n>1?'s':'');
+const ss=grouped(t=>t.session),hh=grouped(t=>t.time.slice(0,2)+'h'),st=grouped(t=>t.setup);let bs=best(ss),bh=best(hh),bt=best(st);$('bestCards').innerHTML=[[ 'Meilleure session',bs],['Meilleure heure',bh],['Meilleur setup',bt]].map(([label,v])=>`<div class="best"><small>${label}</small><b>${v?esc(v.name):'—'}</b><span class="${v&&v.pnl<0?'red':'green'}">${v?euro(v.pnl)+' · '+v.count+' trade(s)':'Ajoute des trades'}</span></div>`).join('');
+bars('setupBars',st);bars('hourBars',hh);drawSessions(['Asie','Londres','New York'].map(name=>ss.find(x=>x.name===name)||{name,pnl:0}));let ordered=[...trades].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),cum=0;drawLine('equity',ordered.map(t=>cum+=Number(t.result)));
+$('rows').innerHTML=trades.length?[...trades].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.time)}</td><td><span class="tag">${esc(t.session)}</span></td><td>${esc(t.asset)}</td><td>${esc(t.setup)}</td><td class="${t.result>=0?'green':'red'}">${t.result>=0?'+':''}${euro(t.result)}</td><td class="${t.rr>=0?'green':'red'}">${t.rr>=0?'+':''}${Number(t.rr).toFixed(2)}R</td><td>${esc(t.risk||'—')}%</td><td>${esc(t.notes)}</td><td><button class="danger" style="padding:5px 8px" onclick="removeTrade('${t.id}')">×</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">Aucun trade pour le moment.</td></tr>'}
+function removeTrade(id){trades=trades.filter(t=>t.id!==id);save()}
+$('tradeForm').addEventListener('submit',e=>{e.preventDefault();let result=Number($('result').value),rr=Number($('rr').value);trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:$('date').value,time:$('time').value,session:$('session').value,asset:$('asset').value.trim().toUpperCase(),setup:$('setup').value.trim(),result,rr,risk:Number($('risk').value||0),notes:$('notes').value.trim()});$('result').value='';$('rr').value='';$('notes').value='';save()});
+$('clear').onclick=()=>{if(confirm('Effacer définitivement tous les trades enregistrés dans ce navigateur ?')){trades=[];save()}};
+$('export').onclick=()=>{const cols=['date','time','session','asset','setup','result','rr','risk','notes'];const csv=[cols.join(';'),...trades.map(t=>cols.map(k=>'"'+String(t[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='trading-journal.csv';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text(),lines=txt.replace(/^\ufeff/,'').trim().split(/\r?\n/);const parse=line=>{let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'&&line[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=!q;else if(ch===';'&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out};const head=parse(lines.shift()).map(x=>x.trim());let added=0;for(const line of lines){let v=parse(line),o={};head.forEach((k,i)=>o[k]=v[i]||'');if(o.date&&o.time&&Number.isFinite(Number(o.result))&&Number.isFinite(Number(o.rr))){trades.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+added),date:o.date,time:o.time,session:o.session||'Londres',asset:o.asset||'',setup:o.setup||'',result:Number(o.result),rr:Number(o.rr),risk:Number(o.risk||0),notes:o.notes||''});added++}}save();alert(added+' trade(s) importé(s).');e.target.value=''};
+window.addEventListener('resize',()=>{let ss=grouped(t=>t.session);drawSessions(['Asie','Londres','New York'].map(name=>ss.find(x=>x.name===name)||{name,pnl:0}));let ordered=[...trades].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),cum=0;drawLine('equity',ordered.map(t=>cum+=Number(t.result)))});
+render();
+</script></body></html>
